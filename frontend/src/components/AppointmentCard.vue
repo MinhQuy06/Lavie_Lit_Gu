@@ -23,7 +23,15 @@
     </div>
 
     <p v-if="appointment.cancelBlockedReason" class="state-note">{{ appointment.cancelBlockedReason }}</p>
-    <div class="card-actions" v-if="appointment.status === 'pending' || appointment.canCancel || appointment.canReschedule">
+    <div class="card-actions" v-if="appointment.status === 'pending' || appointment.status === 'completed' || appointment.canCancel || appointment.canReschedule">
+      <button 
+        v-if="appointment.status === 'completed'" 
+        @click="$emit('review', appointment)" 
+        class="btn btn-amber btn-sm"
+      >
+        Đánh giá bác sĩ
+      </button>
+
       <button 
         v-if="appointment.status === 'pending'" 
         @click="$emit('pay', appointment)" 
@@ -59,7 +67,7 @@ defineProps({
   }
 });
 
-defineEmits(['pay', 'reschedule', 'cancel']);
+defineEmits(['pay', 'reschedule', 'cancel', 'review']);
 
 const getStatusClass = (status) => {
   switch (status) {

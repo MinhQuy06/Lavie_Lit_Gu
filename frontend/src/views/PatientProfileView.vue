@@ -57,6 +57,7 @@
           @pay="openPaymentModal"
           @reschedule="openRescheduleModal"
           @cancel="handleCancel"
+          @review="openReviewModal"
         />
       </div>
 
@@ -84,6 +85,54 @@
       :appointment="selectedAppointment"
       @close="showRescheduleModal = false"
     />
+
+    <!-- Review Modal (Đánh giá xác thực cho lịch đã completed) -->
+    <BaseModal
+      :open="showReviewModal"
+      title="Đánh giá bác sĩ"
+      :subtitle="selectedAppointment ? `${selectedAppointment.doctorName} · ${selectedAppointment.workDate}` : ''"
+      max-width="520px"
+      @close="showReviewModal = false"
+    >
+      <div class="review-form">
+        <div class="star-picker" role="group" aria-label="Chọn số sao">
+          <button
+            v-for="star in 5"
+            :key="star"
+            type="button"
+            class="star-btn"
+            :class="{ active: star <= reviewRating }"
+            @click="reviewRating = star"
+          >
+            ★
+          </button>
+          <span class="star-label">{{ reviewRating }} / 5 sao</span>
+        </div>
+
+        <textarea
+          v-model="reviewComment"
+          rows="3"
+          class="review-textarea"
+          placeholder="Chia sẻ trải nghiệm buổi khám của bạn (không bắt buộc)..."
+        ></textarea>
+
+        <div v-if="reviewError" class="review-error">{{ reviewError }}</div>
+        <div v-if="reviewSuccess" class="review-success">{{ reviewSuccess }}</div>
+      </div>
+
+      <template #footer>
+        <button type="button" class="btn btn-outline" @click="showReviewModal = false">Đóng</button>
+        <button
+          v-if="!reviewSuccess"
+          type="button"
+          class="btn btn-primary"
+          :disabled="reviewSubmitting"
+          @click="submitDoctorReview"
+        >
+          {{ reviewSubmitting ? 'Đang gửi...' : 'Gửi đánh giá' }}
+        </button>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -96,6 +145,7 @@ import AppointmentCard from '../components/AppointmentCard.vue';
 import PaymentModal from '../components/PaymentModal.vue';
 import RescheduleModal from '../components/RescheduleModal.vue';
 import CancellationPreviewModal from '../components/CancellationPreviewModal.vue';
+import BaseModal from '../components/BaseModal.vue';
 
 const { facade, bus } = useContainer();
 const authStore = useAuthStore();
@@ -107,7 +157,13 @@ const loading = ref(true);
 const showCancellationModal = ref(false);
 const showPaymentModal = ref(false);
 const showRescheduleModal = ref(false);
+const showReviewModal = ref(false);
 const selectedAppointment = ref(null);
+const reviewRating = ref(5);
+const reviewComment = ref('');
+const reviewError = ref('');
+const reviewSuccess = ref('');
+const reviewSubmitting = ref(false);
 
 const fetchData = async () => {
   if (!authStore.user?.userId) return;
@@ -150,6 +206,35 @@ const openRescheduleModal = (app) => {
 const handleCancel = (appointmentId) => {
   selectedAppointment.value = appointments.value.find(app => app.id === appointmentId);
   if (selectedAppointment.value) showCancellationModal.value = true;
+};
+
+const openReviewModal = (app) => {
+  selectedAppointment.value = app;
+  reviewRating.value = 5;
+  reviewComment.value = '';
+  reviewError.value = '';
+  reviewSuccess.value = '';
+  showReviewModal.value = true;
+};
+
+const submitDoctorReview = async () => {
+  if (!selectedAppointment.value || !authStore.user?.userId) return;
+  reviewSubmitting.value = true;
+  reviewError.value = '';
+  try {
+    const res = await facade.submitReview({
+      appointmentId: selectedAppointment.value.id,
+      patientId: authStore.user.userId,
+      rating: reviewRating.value,
+      comment: reviewComment.value.trim()
+    });
+    reviewSuccess.value = 'Đã gửi đánh giá xác thực thành công!';
+    if (res) await fetchData();
+  } catch (err) {
+    reviewError.value = err.message || 'Không gửi được đánh giá.';
+  } finally {
+    reviewSubmitting.value = false;
+  }
 };
 
 const formatGender = (gender) => {
@@ -246,6 +331,65 @@ const formatGender = (gender) => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1.5rem;
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.star-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  color: #cbd5e1;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.star-btn.active {
+  color: #f59e0b;
+}
+
+.star-label {
+  margin-left: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.review-textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+}
+
+.review-error {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.review-success {
+  background: #dcfce7;
+  color: #166534;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .loading-state, .empty-state {

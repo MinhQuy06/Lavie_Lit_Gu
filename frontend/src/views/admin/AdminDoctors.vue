@@ -9,12 +9,16 @@
     </div>
 
     <table class="data-table" v-if="doctors.length">
-      <thead><tr><th>ID</th><th>Họ tên</th><th>Chuyên khoa</th><th>Kinh nghiệm</th><th>Giá khám</th><th>Thao tác</th></tr></thead>
+      <thead><tr><th>ID</th><th>Họ tên &amp; Chức vụ</th><th>Chuyên khoa</th><th>Phòng khám</th><th>KN</th><th>Giá khám</th><th>Thao tác</th></tr></thead>
       <tbody>
         <tr v-for="d in doctors" :key="d.userId">
           <td>{{ d.userId }}</td>
-          <td><strong>{{ d.fullName }}</strong></td>
+          <td>
+            <strong>{{ d.fullName }}</strong>
+            <div v-if="d.position" class="sub-cell">{{ d.position }}</div>
+          </td>
           <td>{{ d.specialtyName }}</td>
+          <td>{{ d.roomNumber || '—' }}</td>
           <td>{{ d.experienceYears }} năm</td>
           <td>{{ formatPrice(d.consultationFee) }} đ</td>
           <td class="actions">
@@ -39,7 +43,14 @@
           </div>
           <div class="form-group"><label>Kinh nghiệm (năm)</label><input v-model="form.experienceYears" type="number" class="form-control" /></div>
           <div class="form-group"><label>Giá khám (VNĐ)</label><input v-model="form.consultationFee" type="number" class="form-control" /></div>
-          <div class="form-group full-width"><label>Giới thiệu</label><textarea v-model="form.bio" class="form-control" rows="3"></textarea></div>
+          <div class="form-group"><label>Chức vụ</label><input v-model="form.position" class="form-control" placeholder="VD: Trưởng khoa Nhi" /></div>
+          <div class="form-group"><label>Phòng khám</label><input v-model="form.roomNumber" class="form-control" placeholder="VD: P.201 - Tầng 2" /></div>
+          <div class="form-group"><label>Ngôn ngữ</label><input v-model="form.languages" class="form-control" placeholder="VD: Tiếng Việt, Tiếng Anh" /></div>
+          <div class="form-group"><label>Ảnh đại diện (URL)</label><input v-model="form.avatarUrl" class="form-control" placeholder="https://... (tùy chọn)" /></div>
+          <div class="form-group full-width"><label>Thế mạnh chuyên môn (cách nhau bằng dấu ;)</label><input v-model="form.expertise" class="form-control" placeholder="Cao huyết áp; Tim mạch can thiệp" /></div>
+          <div class="form-group full-width"><label>Đào tạo / học vị</label><input v-model="form.education" class="form-control" /></div>
+          <div class="form-group full-width"><label>Quá trình công tác</label><textarea v-model="form.workHistory" class="form-control" rows="2"></textarea></div>
+          <div class="form-group full-width"><label>Giới thiệu</label><textarea v-model="form.bio" class="form-control" rows="2"></textarea></div>
         </div>
         <div v-if="errorMsg" class="error-banner">{{ errorMsg }}</div>
         <div class="modal-actions">
@@ -62,7 +73,23 @@ const specialties = ref([]);
 const showModal = ref(false);
 const editingId = ref(null);
 const errorMsg = ref('');
-const form = ref({ fullName: '', email: '', password: '', specialtyId: 1, experienceYears: 0, consultationFee: 0, bio: '' });
+const emptyForm = () => ({
+  fullName: '',
+  email: '',
+  password: '',
+  specialtyId: 1,
+  experienceYears: 0,
+  consultationFee: 300000,
+  position: '',
+  roomNumber: '',
+  languages: 'Tiếng Việt',
+  expertise: '',
+  education: '',
+  workHistory: '',
+  avatarUrl: '',
+  bio: ''
+});
+const form = ref(emptyForm());
 
 const fetchData = async () => {
   const [docRes, specRes] = await Promise.all([
@@ -74,8 +101,26 @@ const fetchData = async () => {
 };
 onMounted(fetchData);
 
-const openCreate = () => { editingId.value = null; form.value = { fullName: '', email: '', password: '', specialtyId: 1, experienceYears: 0, consultationFee: 300000, bio: '' }; errorMsg.value = ''; showModal.value = true; };
-const openEdit = (d) => { editingId.value = d.userId; form.value = { fullName: d.fullName, specialtyId: d.specialtyId, experienceYears: d.experienceYears, consultationFee: d.consultationFee, bio: d.bio || '' }; errorMsg.value = ''; showModal.value = true; };
+const openCreate = () => { editingId.value = null; form.value = emptyForm(); errorMsg.value = ''; showModal.value = true; };
+const openEdit = (d) => {
+  editingId.value = d.userId;
+  form.value = {
+    fullName: d.fullName || '',
+    specialtyId: d.specialtyId,
+    experienceYears: d.experienceYears ?? 0,
+    consultationFee: d.consultationFee ?? 0,
+    position: d.position || '',
+    roomNumber: d.roomNumber || '',
+    languages: d.languages || 'Tiếng Việt',
+    expertise: d.expertise || '',
+    education: d.education || '',
+    workHistory: d.workHistory || '',
+    avatarUrl: d.avatarUrl || '',
+    bio: d.bio || ''
+  };
+  errorMsg.value = '';
+  showModal.value = true;
+};
 
 const handleSave = async () => {
   errorMsg.value = '';
@@ -116,5 +161,7 @@ const formatPrice = (p) => p ? new Intl.NumberFormat('vi-VN').format(p) : '0';
 .form-control { width: 100%; padding: 0.5rem 0.7rem; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; outline: none; }
 textarea.form-control { resize: vertical; }
 .error-banner { background: #ffe4e6; color: #be123c; padding: 0.5rem; border-radius: 8px; font-size: 0.85rem; margin: 0.5rem 0; }
+.sub-cell { font-size: 0.78rem; color: #64748b; margin-top: 2px; }
+.modal-content { max-width: 680px; max-height: 90vh; overflow-y: auto; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
 </style>

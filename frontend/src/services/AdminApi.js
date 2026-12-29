@@ -25,4 +25,7 @@ export class AdminApi {
 
   listAppointments() { return this.http.get('/api/admin/appointments'); }
   updateAppointmentStatus(id, status) { return this.http.put(`/api/admin/appointments/${id}/status`, { status }); }
+
+  listBookingRequests() { return this.http.get('/api/admin/booking-requests'); }
+  updateBookingRequestStatus(id, status) { return this.http.put(`/api/admin/booking-requests/${id}/status`, { status }); }
 }

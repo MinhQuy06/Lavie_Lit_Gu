@@ -3,14 +3,17 @@
     <!-- Header Thông tin Bác sĩ -->
     <div class="card doctor-header-card" v-if="doctor">
       <div class="doctor-avatar">
-        {{ doctor.fullName.charAt(0) }}
+        {{ doctorInitials }}
       </div>
       <div class="doctor-details">
         <span class="specialty-badge">{{ doctor.specialtyName }}</span>
         <h1 class="doctor-name">{{ doctor.fullName }}</h1>
+        <p v-if="doctor.position" style="font-weight: 600; color: var(--primary); font-size: 0.9rem; margin-bottom: 0.25rem;">{{ doctor.position }}</p>
         <div class="meta-row">
           <span>Kinh nghiệm: <strong>{{ doctor.experienceYears }} năm</strong></span>
           <span>Giá khám: <strong>{{ formatPrice(doctor.consultationFee) }} đ / ca</strong></span>
+          <span v-if="doctor.roomNumber">Phòng: <strong>{{ doctor.roomNumber }}</strong></span>
+          <span v-if="doctor.languages">Ngôn ngữ: <strong>{{ doctor.languages }}</strong></span>
         </div>
       </div>
       <div class="header-action">
@@ -103,6 +106,13 @@
             <p class="stat-number">{{ uniquePatientsThisWeek }}</p>
           </div>
         </div>
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-info">
+            <h3>Đánh giá xác thực</h3>
+            <p class="stat-number">{{ doctor?.reviewCount > 0 ? `${doctor.averageRating}/5 (${doctor.reviewCount})` : 'Chưa có' }}</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -166,6 +176,11 @@ const schedules = ref([]);
 const loading = ref(true);
 const showCreateModal = ref(false);
 const selectedScheduleToEdit = ref(null);
+
+const doctorInitials = computed(() => {
+  const parts = (doctor.value?.fullName || 'BS').trim().split(/\s+/);
+  return parts.slice(-2).map((p) => p.charAt(0).toUpperCase()).join('') || 'BS';
+});
 
 const fetchData = async () => {
   if (!authStore.user?.userId) return;

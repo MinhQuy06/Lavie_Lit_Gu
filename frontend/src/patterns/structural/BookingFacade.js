@@ -29,6 +29,10 @@ export class BookingFacade {
   }
   getDoctor(id) { return this.api.getDoctor(id); }
   listSchedules(doctorId, date) { return this.api.listSchedules(doctorId, date); }
+  listServices(specialtyId = null) { return this.api.listServices(specialtyId); }
+  listDoctorReviews(doctorId) { return this.api.listDoctorReviews(doctorId); }
+  submitReview(payload) { return this.api.submitReview(payload); }
+  createBookingRequest(payload) { return this.api.createBookingRequest(payload); }
 
   async loadPatientOverview(patientId) {
     const [patient, appointments] = await Promise.all([

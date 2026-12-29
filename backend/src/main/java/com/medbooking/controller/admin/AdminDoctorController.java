@@ -9,9 +9,9 @@ import com.medbooking.exception.BusinessException;
 import com.medbooking.repository.DoctorRepository;
 import com.medbooking.repository.SpecialtyRepository;
 import com.medbooking.repository.UserRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.transaction.annotation.Transactional;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -53,19 +53,20 @@ public class AdminDoctorController {
 
     @PostMapping
     @Transactional
-    public ApiResponse<DoctorResponse> createDoctor(@RequestBody Map<String, String> body) {
-        String email = body.get("email");
+    public ApiResponse<DoctorResponse> createDoctor(@RequestBody Map<String, Object> body) {
+        String email = str(body.get("email"));
         if (userRepository.existsByEmail(email)) {
             throw new BusinessException(400, "Email đã tồn tại");
         }
 
-        Integer specialtyId = Integer.parseInt(body.get("specialtyId"));
+        Integer specialtyId = Integer.parseInt(str(body.get("specialtyId")));
         Specialty specialty = specialtyRepository.findById(specialtyId)
                 .orElseThrow(() -> new BusinessException(404, "Chuyên khoa không tồn tại"));
 
         User user = new User();
         user.setEmail(email);
-        user.setPasswordHash(BCrypt.hashpw(body.getOrDefault("password", "password123"), BCrypt.gensalt(10)));
+        String rawPass = str(body.get("password"));
+        user.setPasswordHash(BCrypt.hashpw(rawPass.isEmpty() ? "password123" : rawPass, BCrypt.gensalt(10)));
         user.setRole(User.Role.doctor);
         user.setIsActive(true);
         user.setEmailVerified(true);
@@ -74,10 +75,20 @@ public class AdminDoctorController {
         Doctor doctor = new Doctor();
         doctor.setUser(savedUser);
         doctor.setSpecialty(specialty);
-        doctor.setFullName(body.get("fullName"));
-        doctor.setExperienceYears(Integer.parseInt(body.getOrDefault("experienceYears", "0")));
-        doctor.setConsultationFee(new BigDecimal(body.getOrDefault("consultationFee", "0")));
-        doctor.setBio(body.get("bio"));
+        doctor.setFullName(str(body.get("fullName")));
+        doctor.setPosition(emptyToNull(body.get("position")));
+        doctor.setRoomNumber(emptyToNull(body.get("roomNumber")));
+        String langs = str(body.get("languages"));
+        doctor.setLanguages(langs.isEmpty() ? "Tiếng Việt" : langs);
+        String expStr = str(body.get("experienceYears"));
+        doctor.setExperienceYears(expStr.isEmpty() ? 0 : Integer.parseInt(expStr));
+        String feeStr = str(body.get("consultationFee"));
+        doctor.setConsultationFee(feeStr.isEmpty() ? BigDecimal.ZERO : new BigDecimal(feeStr));
+        doctor.setBio(emptyToNull(body.get("bio")));
+        doctor.setExpertise(emptyToNull(body.get("expertise")));
+        doctor.setEducation(emptyToNull(body.get("education")));
+        doctor.setWorkHistory(emptyToNull(body.get("workHistory")));
+        doctor.setAvatarUrl(emptyToNull(body.get("avatarUrl")));
 
         doctorRepository.save(doctor);
         return ApiResponse.success("Tạo bác sĩ thành công", mapToResponse(doctor));
@@ -85,16 +96,26 @@ public class AdminDoctorController {
 
     @PutMapping("/{id}")
     @Transactional
-    public ApiResponse<DoctorResponse> updateDoctor(@PathVariable Integer id, @RequestBody Map<String, String> body) {
+    public ApiResponse<DoctorResponse> updateDoctor(@PathVariable Integer id, @RequestBody Map<String, Object> body) {
         Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(404, "Bác sĩ không tồn tại"));
 
-        if (body.containsKey("fullName")) doctor.setFullName(body.get("fullName"));
-        if (body.containsKey("experienceYears")) doctor.setExperienceYears(Integer.parseInt(body.get("experienceYears")));
-        if (body.containsKey("consultationFee")) doctor.setConsultationFee(new BigDecimal(body.get("consultationFee")));
-        if (body.containsKey("bio")) doctor.setBio(body.get("bio"));
+        if (body.containsKey("fullName")) doctor.setFullName(str(body.get("fullName")));
+        if (body.containsKey("position")) doctor.setPosition(emptyToNull(body.get("position")));
+        if (body.containsKey("roomNumber")) doctor.setRoomNumber(emptyToNull(body.get("roomNumber")));
+        if (body.containsKey("languages")) {
+            String langs = str(body.get("languages"));
+            doctor.setLanguages(langs.isEmpty() ? "Tiếng Việt" : langs);
+        }
+        if (body.containsKey("experienceYears")) doctor.setExperienceYears(Integer.parseInt(str(body.get("experienceYears"))));
+        if (body.containsKey("consultationFee")) doctor.setConsultationFee(new BigDecimal(str(body.get("consultationFee"))));
+        if (body.containsKey("bio")) doctor.setBio(emptyToNull(body.get("bio")));
+        if (body.containsKey("expertise")) doctor.setExpertise(emptyToNull(body.get("expertise")));
+        if (body.containsKey("education")) doctor.setEducation(emptyToNull(body.get("education")));
+        if (body.containsKey("workHistory")) doctor.setWorkHistory(emptyToNull(body.get("workHistory")));
+        if (body.containsKey("avatarUrl")) doctor.setAvatarUrl(emptyToNull(body.get("avatarUrl")));
         if (body.containsKey("specialtyId")) {
-            Specialty specialty = specialtyRepository.findById(Integer.parseInt(body.get("specialtyId")))
+            Specialty specialty = specialtyRepository.findById(Integer.parseInt(str(body.get("specialtyId"))))
                     .orElseThrow(() -> new BusinessException(404, "Chuyên khoa không tồn tại"));
             doctor.setSpecialty(specialty);
         }
@@ -118,11 +139,27 @@ public class AdminDoctorController {
         DoctorResponse res = new DoctorResponse();
         res.setUserId(doctor.getUserId());
         res.setFullName(doctor.getFullName());
+        res.setPosition(doctor.getPosition());
+        res.setRoomNumber(doctor.getRoomNumber());
+        res.setLanguages(doctor.getLanguages());
         res.setSpecialtyId(doctor.getSpecialty().getId());
         res.setSpecialtyName(doctor.getSpecialty().getName());
         res.setExperienceYears(doctor.getExperienceYears());
         res.setConsultationFee(doctor.getConsultationFee());
         res.setBio(doctor.getBio());
+        res.setExpertise(doctor.getExpertise());
+        res.setEducation(doctor.getEducation());
+        res.setWorkHistory(doctor.getWorkHistory());
+        res.setAvatarUrl(doctor.getAvatarUrl());
         return res;
+    }
+
+    private String str(Object v) {
+        return v == null ? "" : String.valueOf(v).trim();
+    }
+
+    private String emptyToNull(Object v) {
+        String s = str(v);
+        return s.isEmpty() ? null : s;
     }
 }

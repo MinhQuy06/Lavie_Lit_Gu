@@ -11,11 +11,24 @@ export class MedicalApi {
     return res.data;
   }
 
-  // ----- Doctors / Specialties -----
+  // ----- Doctors / Specialties / Services / Reviews -----
   listSpecialties() { return this.http.get('/api/specialties').then((r) => this.#unwrap(r)); }
   listDoctors() { return this.http.get('/api/doctors').then((r) => this.#unwrap(r)); }
   listDoctorsBySpecialty(id) { return this.http.get(`/api/doctors/specialty/${id}`).then((r) => this.#unwrap(r)); }
   getDoctor(id) { return this.http.get(`/api/doctors/${id}`).then((r) => this.#unwrap(r)); }
+  listServices(specialtyId) {
+    const config = specialtyId ? { params: { specialtyId } } : undefined;
+    return this.http.get('/api/services', config).then((r) => this.#unwrap(r));
+  }
+  listDoctorReviews(doctorId) {
+    return this.http.get(`/api/doctors/${doctorId}/reviews`).then((r) => this.#unwrap(r));
+  }
+  submitReview(body) {
+    return this.http.post('/api/reviews', body).then((r) => this.#unwrap(r));
+  }
+  createBookingRequest(body) {
+    return this.http.post('/api/booking-requests', body).then((r) => this.#unwrap(r));
+  }
 
   // ----- Schedules -----
   listSchedules(doctorId, date) {

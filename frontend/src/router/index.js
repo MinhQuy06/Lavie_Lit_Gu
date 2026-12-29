@@ -13,6 +13,7 @@ import AdminUsers from '../views/admin/AdminUsers.vue';
 import AdminPatients from '../views/admin/AdminPatients.vue';
 import AdminDoctors from '../views/admin/AdminDoctors.vue';
 import AdminAppointments from '../views/admin/AdminAppointments.vue';
+import AdminBookingRequests from '../views/admin/AdminBookingRequests.vue';
 
 const routes = [
   { path: '/', name: 'home', component: HomeView },
@@ -28,6 +29,7 @@ const routes = [
   { path: '/admin/patients', name: 'admin-patients', component: AdminPatients, meta: { requiresAdmin: true } },
   { path: '/admin/doctors', name: 'admin-doctors', component: AdminDoctors, meta: { requiresAdmin: true } },
   { path: '/admin/appointments', name: 'admin-appointments', component: AdminAppointments, meta: { requiresAdmin: true } },
+  { path: '/admin/booking-requests', name: 'admin-booking-requests', component: AdminBookingRequests, meta: { requiresAdmin: true } },
 
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ];

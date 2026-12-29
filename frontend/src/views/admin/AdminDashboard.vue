@@ -113,6 +113,7 @@
       <router-link to="/admin/patients" class="nav-card">🧑‍🦽 Quản lý Bệnh nhân</router-link>
       <router-link to="/admin/doctors" class="nav-card">🩺 Quản lý Bác sĩ</router-link>
       <router-link to="/admin/appointments" class="nav-card">📅 Quản lý Lịch hẹn</router-link>
+      <router-link to="/admin/booking-requests" class="nav-card">📩 Yêu cầu khám nhanh</router-link>
     </nav>
   </div>
 </template>
