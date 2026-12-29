@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # DATABASE SERVICE
+  db:
+    image: mysql:8.0
+    container_name: medbooking-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: MedicalBookingDB
+      MYSQL_USER: meduser
+      MYSQL_PASSWORD: medpass123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/database.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+      --event-scheduler=ON
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - medbooking-network
+
+  # BACKEND SERVICE 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medbooking-backend
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/MedicalBookingDB?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: meduser
+      SPRING_DATASOURCE_PASSWORD: medpass123
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_placeholder}
+      SPRING_MAIL_HOST: smtp.gmail.com
+      SPRING_MAIL_PORT: 587
+      SPRING_MAIL_USERNAME: ${GMAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      SPRING_MAIL_FROM: ${GMAIL_USERNAME:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - medbooking-network
+
+  # FRONTEND SERVICE
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_PAYMENT_MODE: ${VITE_PAYMENT_MODE:-stripe}
+    container_name: medbooking-frontend
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - medbooking-network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  medbooking-network:
+    driver: bridge
